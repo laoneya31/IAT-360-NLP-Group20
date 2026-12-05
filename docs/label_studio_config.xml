@@ -1,0 +1,14 @@
+<View>
+  <Header value="Is this Terms of Service sentence unfair? Choose every type that applies; choose none if it is fair."/>
+  <Text name="text" value="$text"/>
+  <Choices name="labels" toName="text" choice="multiple" showInLine="false">
+    <Choice value="LTD" hint="Limitation of liability"/>
+    <Choice value="TER" hint="Unilateral termination"/>
+    <Choice value="CH" hint="Unilateral change"/>
+    <Choice value="CR" hint="Content removal"/>
+    <Choice value="USE" hint="Contract by using"/>
+    <Choice value="LAW" hint="Choice of law"/>
+    <Choice value="J" hint="Jurisdiction"/>
+    <Choice value="A" hint="Arbitration"/>
+  </Choices>
+</View>

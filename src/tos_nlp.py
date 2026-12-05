@@ -95,7 +95,7 @@ def set_quick_check(on: bool = True):
     """
     global _QUICK_CHECK
     _QUICK_CHECK = bool(on)
-    print("Quick check ON: tiny runs, saved to", _scratch(), "- not results." if on else "Quick check OFF.")
+    print(f"Quick check ON: tiny runs saved to {_scratch()}, not results." if on else "Quick check OFF.")
 
 
 def run_name(param: str, value) -> str:
@@ -298,6 +298,10 @@ def parse_labels(cell) -> list[int]:
     """'LTD; CH' or 'Limitation of liability, Unilateral change' -> [0, 2]. Empty, 'fair' or 'none' -> []."""
     if cell is None or (isinstance(cell, float) and math.isnan(cell)):
         return []
+    text = str(cell).strip()
+    if text.startswith("{") or text.startswith("["):  # Label Studio CSV export: {"choices": ["LTD", "CH"]}
+        value = json.loads(text)
+        cell = ";".join(value.get("choices", []) if isinstance(value, dict) else value)
     lookup = {c.lower(): i for i, c in enumerate(CODES)} | {n.lower(): i for i, n in enumerate(LABELS)}
     ids = []
     for part in re.split(r"[;,|]", str(cell)):
@@ -968,26 +972,37 @@ def plot_curves(names, title: str | None = None):
 
 
 def fit_report(name: str) -> dict:
-    """Under- or overfitting, read from the per-epoch log: the gap between training and validation at each epoch."""
+    """Under- or overfitting, read from the per-epoch log.
+
+    Underfitting: training scores are still low. Overfitting: training keeps improving while validation stops
+    improving or gets worse. The train-validation gap at the kept epoch shows how much the model memorises.
+    """
     log = load_log(name)
-    best_i = log["val_macro_f1"].idxmax()
-    best = log.loc[best_i]
+    best = log.loc[log["val_macro_f1"].idxmax()]
     last = log.iloc[-1]
-    loss_min_epoch = int(log.loc[log["val_bce"].idxmin(), "epoch"])
-    gap_f1 = best["train_macro_f1"] - best["val_macro_f1"]
-    if best["train_macro_f1"] < 0.6:
-        reading = "underfitting: even training sentences are not learned well"
-    elif gap_f1 > 0.15:
-        reading = "overfitting at the kept epoch: large train-validation gap"
-    elif last["val_bce"] > log["val_bce"].min() * 1.15 and int(last["epoch"]) > loss_min_epoch:
-        reading = "good fit at the kept epoch; overfitting starts after it (validation loss rising)"
-    else:
-        reading = "good fit: training and validation scores are close"
+    loss_min = log.loc[log["val_bce"].idxmin()]
+    gap = best["train_macro_f1"] - best["val_macro_f1"]
+    after = log[log["epoch"] > best["epoch"]]
+    notes = []
+    if best["train_macro_f1"] < 0.7:
+        notes.append("underfitting: training sentences are not learned well yet")
+    if gap > 0.15:
+        notes.append(f"large generalisation gap ({gap:.2f} macro-F1): training sentences are learned much better "
+                     "than new ones, mostly because the rare labels have few training examples")
+    if len(after):
+        d_train = after["train_macro_f1"].iloc[-1] - best["train_macro_f1"]
+        d_val = after["val_macro_f1"].iloc[-1] - best["val_macro_f1"]
+        notes.append(f"after the kept epoch, training macro-F1 changed by {d_train:+.3f} and validation by "
+                     f"{d_val:+.3f}: " + ("overfitting from here on, so stopping was right" if d_train > 0 >= d_val
+                                         else "no further gain on validation"))
+    if int(loss_min["epoch"]) < int(best["epoch"]):
+        notes.append(f"validation loss was lowest at epoch {int(loss_min['epoch'])}, before the kept epoch")
     out = {"run": name, "best_epoch": int(best["epoch"]), "epochs_run": int(last["epoch"]),
-           "val_loss_lowest_at_epoch": loss_min_epoch, "train_macro_f1_at_best": round(best["train_macro_f1"], 3),
-           "val_macro_f1_at_best": round(best["val_macro_f1"], 3), "gap_macro_f1": round(gap_f1, 3),
-           "val_bce_lowest": round(log["val_bce"].min(), 4), "val_bce_last": round(last["val_bce"], 4),
-           "reading": reading}
+           "val_loss_lowest_at_epoch": int(loss_min["epoch"]),
+           "train_macro_f1_at_best": round(float(best["train_macro_f1"]), 3),
+           "val_macro_f1_at_best": round(float(best["val_macro_f1"]), 3), "gap_macro_f1": round(float(gap), 3),
+           "train_bce_at_best": round(float(best["train_bce"]), 4), "val_bce_at_best": round(float(best["val_bce"]), 4),
+           "reading": "; ".join(notes) or "good fit: training and validation scores are close"}
     return out
 
 
