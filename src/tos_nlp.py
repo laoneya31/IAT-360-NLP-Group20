@@ -400,7 +400,8 @@ def validate_new_clauses(df: pd.DataFrame, lexglue=None, tokenizer=None, max_len
         for cid, n in zip(df["clause_id"], lengths):
             if n > max_length:
                 warnings.append(f"{cid}: {n} tokens, the model only reads the first {max_length}")
-    ok = df[df["label_ids"].map(lambda x: isinstance(x, list))]
+    # astype(bool): on an empty table map() returns an object Series, and df[...] would then select columns
+    ok = df[df["label_ids"].map(lambda x: isinstance(x, list)).astype(bool)]
     for member in MEMBERS:
         sub = ok[ok["member"] == member]
         if len(sub) == 0:
