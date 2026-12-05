@@ -1,0 +1,15 @@
+# Generated while running
+.checkpoints/
+.quick_check/
+checkpoints/
+quick_check/
+weights/
+*.safetensors
+*.bin
+results_for_github.zip
+
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+.env
+.venv/

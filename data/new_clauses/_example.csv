@@ -1,0 +1,6 @@
+clause_id,member,app,region,source_url,retrieved,section,text,labels,reviewer,review_labels,notes
+example-01,Daksh,ExampleApp,Canada,https://example.com/terms,2026-12-05,Changes,"We may revise these Terms at any time, and the revised Terms take effect as soon as they are posted.",CH,Jasper,CH,Written by us to show the format. Not real data.
+example-02,Daksh,ExampleApp,Canada,https://example.com/terms,2026-12-05,Disputes,"Any dispute between you and us will be resolved by binding arbitration rather than in court.",A,Jasper,A,Written by us to show the format. Not real data.
+example-03,Daksh,ExampleApp,Canada,https://example.com/terms,2026-12-05,Disputes,"These Terms are governed by the laws of the State of Delaware, and you agree to the exclusive jurisdiction of its courts.",LAW;J,Jasper,LAW;J,Two labels: separate codes with a semicolon.
+example-04,Daksh,ExampleApp,Canada,https://example.com/terms,2026-12-05,Privacy,"You can download a copy of your data from your account settings at any time.",,Jasper,,Fair clause: leave labels empty.
+example-05,Daksh,ExampleApp,Canada,https://example.com/terms,2026-12-05,Content,"We can remove any content you post for any reason and without telling you.",CR,Jasper,CR;TER,Reviewer disagreed: CR vs CR;TER.
