@@ -602,6 +602,24 @@ def _trainer_class():
     return TosTrainer
 
 
+def _early_stopping(patience: int):
+    """Early stopping on validation macro-F1.
+
+    Each epoch is scored on two sets (validation and the training probe), and the stock callback is called once per
+    set; it would warn on the probe because the probe has no validation metric. This version ignores the probe.
+    """
+    from transformers import EarlyStoppingCallback
+
+    class ValEarlyStopping(EarlyStoppingCallback):
+        def on_evaluate(self, args, state, control, metrics, **kwargs):
+            if f"eval_val_{SELECTION_METRIC}" in metrics:
+                super().on_evaluate(args, state, control, metrics, **kwargs)
+
+    return ValEarlyStopping(early_stopping_patience=patience)
+
+
+EPOCH_COLUMNS = ["macro_f1", "micro_f1", "accuracy", "unfair_f1", "bce"]  # shown in the training table each epoch
+
 _DATA_CACHE = {}
 
 
@@ -640,7 +658,7 @@ def train_run(name: str, owner: str, overrides: dict | None = None, keep_weights
     save_results=False only rebuilds the weights and leaves the recorded results untouched.
     """
     import torch
-    from transformers import DataCollatorWithPadding, EarlyStoppingCallback, TrainingArguments, set_seed
+    from transformers import DataCollatorWithPadding, TrainingArguments, set_seed
 
     settings = settings_for(overrides)
     if keep_weights is None:
@@ -685,12 +703,12 @@ def train_run(name: str, owner: str, overrides: dict | None = None, keep_weights
     def compute_metrics(eval_pred):
         logits, labels = eval_pred.predictions, eval_pred.label_ids
         s = scores(sigmoid(logits), labels, threshold)
-        return {k: v for k, v in s.items() if k in SUMMARY_COLUMNS or k.startswith("f1_")}
+        return {k: s[k] for k in EPOCH_COLUMNS}
 
     trainer = _trainer_class()(
         model=model, args=args, train_dataset=enc["train"], eval_dataset={"val": enc["val"], "train": enc["probe"]},
         processing_class=tok, data_collator=DataCollatorWithPadding(tok), compute_metrics=compute_metrics,
-        callbacks=[EarlyStoppingCallback(early_stopping_patience=settings["patience"])], pos_weight=weight,
+        callbacks=[_early_stopping(settings["patience"])], pos_weight=weight,
     )
     start = time.time()
     trainer.train()
@@ -739,7 +757,8 @@ def epoch_log(log_history: list[dict]) -> pd.DataFrame:
             row["train_loss"] = entry["loss"]
             row["learning_rate"] = entry.get("learning_rate")
         for k, v in entry.items():
-            if k.startswith("eval_val_") or k.startswith("eval_train_"):
+            # eval_*_loss is skipped: it would overwrite the training loss, and `bce` is the comparable loss
+            if (k.startswith("eval_val_") or k.startswith("eval_train_")) and not k.endswith("_loss"):
                 row[k.replace("eval_", "", 1)] = v
     cols = ["epoch", "train_loss", "train_bce", "val_bce", "train_macro_f1", "val_macro_f1", "train_micro_f1",
             "val_micro_f1", "learning_rate"]
