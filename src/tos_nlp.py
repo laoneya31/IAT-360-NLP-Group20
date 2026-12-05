@@ -566,7 +566,7 @@ def tokenize(dataset, tok, max_length: int):
 def build_model(settings: dict):
     from transformers import AutoModelForSequenceClassification
     return AutoModelForSequenceClassification.from_pretrained(
-        CHECKPOINT, num_labels=NUM_LABELS, problem_type="multi_label_classification",
+        CHECKPOINT, problem_type="multi_label_classification",  # 8 outputs, one sigmoid each (BCE loss)
         id2label=dict(enumerate(LABELS)), label2id={n: i for i, n in enumerate(LABELS)},
         hidden_dropout_prob=settings["dropout"], attention_probs_dropout_prob=settings["dropout"])
 
@@ -672,7 +672,8 @@ def train_run(name: str, owner: str, overrides: dict | None = None, keep_weights
     args = TrainingArguments(
         output_dir=str(out_dir), seed=settings["seed"], data_seed=settings["seed"],
         learning_rate=settings["learning_rate"], weight_decay=settings["weight_decay"],
-        warmup_ratio=settings["warmup_ratio"], lr_scheduler_type="linear",
+        warmup_steps=float(settings["warmup_ratio"]),  # transformers 5: a float below 1 is a share of all steps
+        lr_scheduler_type="linear",
         per_device_train_batch_size=settings["batch_size"], per_device_eval_batch_size=64,
         num_train_epochs=max_epochs, eval_strategy="epoch", save_strategy="epoch", logging_strategy="epoch",
         load_best_model_at_end=True, metric_for_best_model=f"val_{SELECTION_METRIC}", greater_is_better=True,
