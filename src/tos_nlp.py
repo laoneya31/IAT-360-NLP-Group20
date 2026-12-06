@@ -225,8 +225,18 @@ def _write(rel: str, writer):
 
 
 def _find(rel: str) -> Path | None:
-    """Look for a result file in the repo first, then in the Drive backup (a teammate may not have committed yet)."""
-    for root in [results_root(), _drive_results()]:
+    """Look for a result file in the repo first, then in the Drive backup (a teammate may not have committed yet).
+
+    In quick-check mode the scratch folder comes first, then the real results, which are read but never written:
+    a template can then be checked end to end against the real baseline without touching any result.
+    """
+    roots = [results_root()]
+    if _QUICK_CHECK:
+        drive = find_team_drive()
+        roots += [RESULTS, drive / "results" if drive else None]
+    else:
+        roots.append(_drive_results())
+    for root in roots:
         if root and (root / rel).exists():
             return root / rel
     return None

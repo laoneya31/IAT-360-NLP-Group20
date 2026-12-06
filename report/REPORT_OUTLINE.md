@@ -35,4 +35,6 @@ dataset for our use case to test the model**. The report is a PDF on Canvas, and
       `test_new_tos`, `new_clauses`, `edge_cases`; edge-case report compared
 - [ ] Correct and incorrect examples shown
 - [ ] Every notebook saved to GitHub with its outputs; `results/` committed
+- [ ] Final model weights: the Drive `weights/` folder shared as "Anyone with the link can view", link in the report
+- [ ] Use of AI tools disclosed in the report, if the course asks for it
 - [ ] Links in the PDF checked in a private browser window
