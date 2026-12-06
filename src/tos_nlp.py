@@ -1200,11 +1200,18 @@ def has_keyword(text: str, codes=CODES) -> bool:
 
 
 def load_predictions(name: str, split: str) -> pd.DataFrame:
-    """Saved test-set predictions of a run (written by evaluate_run), with the predicted codes and correctness."""
-    path = _find(f"predictions/{name}__{split}.csv")
-    if path is None:
-        raise FileNotFoundError(f"no {split} predictions for {name!r}; run tn.evaluate_run({name!r}, {split!r}) first")
-    df = pd.read_csv(path, keep_default_na=False)
+    """Saved predictions of a run on 'val' (from training) or a test set (from evaluate_run), with the predicted
+    codes and whether all 8 decisions are right."""
+    if split == "val":
+        val = _data()["validation"]
+        df = _prob_frame(load_val_probs(name))
+        df.insert(0, "text", val["text"])
+        df.insert(1, "true", [";".join(CODES[i] for i in sorted(ids)) for ids in val["label_ids"]])
+    else:
+        path = _find(f"predictions/{name}__{split}.csv")
+        if path is None:
+            raise FileNotFoundError(f"no {split} predictions for {name!r}; run tn.evaluate_run({name!r}, {split!r})")
+        df = pd.read_csv(path, keep_default_na=False)
     probs = df[[f"p_{c}" for c in CODES]].to_numpy(float)
     pred = probs >= run_settings(name)["threshold"]
     df["true"] = df["true"].map(lambda s: ";".join(c for c in CODES if c in str(s).split(";")))  # LexGLUE order
