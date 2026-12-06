@@ -100,7 +100,9 @@ differences from the baseline count as ties. Numbers come from `results/metrics/
 | `learning_rate_5e-05_seed1` | Daksh | lr 5e-5, seed 1 | 0.734 | 0.720 | 0.795 | 3 of 5 | tie (stability check) |
 | `extra_data` | Daksh | + 2,908 extra training sentences | 0.753 | 0.742 | 0.789 | 7 of 9 | better |
 | `extra_data_seed1` | Daksh | + extra data, seed 1 | 0.757 | 0.751 | 0.805 | 7 of 9 | better (mean of 2 seeds +0.016) |
-| Batch size 8 / 32 / 64 | Jasper | | | | | | |
+| `batch_size_8` | Jasper | batch 8 | 0.749 | 0.755 | 0.814 | 5 of 7 | better (small) |
+| `batch_size_32` | Jasper | batch 32 | 0.748 | 0.753 | 0.808 | 5 of 7 | better (small) |
+| `batch_size_64` | Jasper | batch 64 | 0.000 | 0.000 | 0.000 | 1 of 3 | worse (underfit) |
 | Max length 64 / 256 / 512 | Lavanya | | | | | | |
 | Class weighting 0.25 / 0.5 / 1.0 | Zainab | | | | | | |
 | `final` | Group | best combination | | | | | |
