@@ -580,6 +580,42 @@ def load_extra(verbose: bool = True):
     return _DATA_CACHE["extra"]
 
 
+def extra_label_agreement(min_words: int = 5) -> pd.DataFrame:
+    """Do the two corpora label the same sentence the same way? A check that the extra labels mean what ours mean.
+
+    Uses the sentences (at least `min_words` words) that appear word for word in both the extra corpus and LexGLUE.
+    These are left out of the extra training data, so they cost nothing to check. Per label: sentences where both
+    say yes, only LexGLUE says yes, only the extra corpus says yes, and Cohen's kappa.
+    """
+    from datasets import load_dataset
+    from sklearn.metrics import cohen_kappa_score
+    lex = _data()
+    gold = {}
+    for s in lex:
+        for t, ids in zip(lex[s]["text"], lex[s]["label_ids"]):
+            gold.setdefault(_dedup_key(t), set()).add(tuple(sorted(ids)))
+    raw = load_dataset(EXTRA_DATASET)
+    a, b = [], []
+    for split in raw:
+        for r in raw[split]:
+            key = _dedup_key(r["sentence"])
+            if r["language"] != "en" or len(key.split()) < min_words or len(gold.get(key, ())) != 1:
+                continue
+            unfair = r["unfairness_level"] in EXTRA_UNFAIR_LEVELS
+            a.append(to_multi_hot(next(iter(gold[key]))))
+            b.append(to_multi_hot([i for i, c in enumerate(CODES) if unfair and r[c.lower()]]))
+    a, b = np.array(a, int), np.array(b, int)
+    rows = [{"label": c, "both": int((a[:, j] & b[:, j]).sum()), "only LexGLUE": int((a[:, j] > b[:, j]).sum()),
+             "only extra": int((a[:, j] < b[:, j]).sum()), "kappa": cohen_kappa_score(a[:, j], b[:, j])}
+            for j, c in enumerate(CODES)]
+    rows.append({"label": "all 8 labels identical", "both": int((a == b).all(1).sum()), "only LexGLUE": None,
+                 "only extra": None, "kappa": None})
+    table = pd.DataFrame(rows).set_index("label")
+    print(f"{len(a):,} sentences of {min_words}+ words appear in both corpora; identical labels on "
+          f"{(a == b).all(1).mean():.1%} of them")
+    return table
+
+
 def label_counts(dataset) -> dict:
     """Sentences per label code, plus fair sentences and the total (a sentence with two labels counts for both)."""
     y = np.asarray(dataset["labels"]).astype(int)
