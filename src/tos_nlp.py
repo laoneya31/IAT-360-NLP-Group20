@@ -802,20 +802,27 @@ def weights_exist(name: str) -> bool:
 
 
 def load_model(name: str, owner: str = "", overrides: dict | None = None):
-    """The saved model for `name`. If its weights are not on Drive, it is trained again with its saved settings."""
+    """The saved model for `name`.
+
+    If its results exist but its weights are not on Drive, it is trained again with its saved settings (results are
+    kept). If it was never trained, this raises instead of training a model with default settings.
+    """
     import torch
     from transformers import AutoModelForSequenceClassification
     if name in _MODEL_CACHE:
         return _MODEL_CACHE[name]
     if not weights_exist(name):
         saved = load_metrics(name)
-        if saved is not None:
-            overrides = {k: v for k, v in saved["settings"].items() if k in TUNABLE and BASELINE[k] != v}
-            owner = owner or saved["owner"]
+        if saved is None:
+            # Never train a run here from defaults: evaluating 'final' before it exists would otherwise create a
+            # 'final' with baseline settings and save its results under that name.
+            raise ValueError(f"'{name}' has not been trained yet (no results and no weights). "
+                             f"Train it first with tn.train_run('{name}', ...), then evaluate it.")
+        overrides = {k: v for k, v in saved["settings"].items() if k in TUNABLE and BASELINE[k] != v}
+        owner = owner or saved["owner"]
         print(f"No saved weights for {name} in {weights_root()}; training it again with the same settings and seed. "
               "The recorded results are kept; GPU arithmetic can make the rebuilt model differ very slightly.")
-        train_run(name, owner or "unknown", overrides, keep_weights=True, retrain=True,
-                  save_results=saved is None)
+        train_run(name, owner or "unknown", overrides, keep_weights=True, retrain=True, save_results=False)
     model = AutoModelForSequenceClassification.from_pretrained(str(weights_root() / name))
     model.to("cuda" if torch.cuda.is_available() else "cpu").eval()
     _MODEL_CACHE[name] = model
@@ -853,6 +860,8 @@ def evaluate_run(name: str, split: str, owner: str = "", allow_test: bool = Fals
         df = load_new_clauses()
         assert_valid(validate_new_clauses(df))
         data = new_clause_dataset(df)
+        if len(data) == 0:
+            raise ValueError("No labelled clauses yet: add CSVs to data/new_clauses/ (see docs/LABELLING_GUIDE.md).")
     elif split == "test_balanced":
         data = balanced_test(_data()["test"])
     else:
@@ -863,6 +872,8 @@ def evaluate_run(name: str, split: str, owner: str = "", allow_test: bool = Fals
     result = {"run": name, "owner": saved_owner, "evaluated_by": owner, "split": split, "settings": settings,
               "finished": datetime.now(timezone.utc).isoformat(timespec="seconds"), "quick_check": _QUICK_CHECK,
               **scores(probs, np.asarray(data["labels"]), settings["threshold"])}
+    if split == "val":
+        return result  # validation results were saved by train_run; writing here would overwrite its record
     frame = _prob_frame(probs)
     frame.insert(0, "text", data["text"])
     frame.insert(1, "true", [";".join(CODES[i] for i in ids) for ids in data["label_ids"]])
