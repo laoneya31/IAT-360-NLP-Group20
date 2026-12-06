@@ -47,16 +47,54 @@ from the Terms of Service of 50 online platforms, labelled by legal experts in t
 
 The NLP rubric asks for a balanced dataset for our use case, to test the model. We use two:
 
-1. **Our own clauses from current ToS.** Each member labels about 50 sentences from the current (Canadian) ToS of
-   an app students use: 5 per unfair type and 10 fair ones, so the group's set has 20 sentences per unfair type and
-   40 fair, instead of LexGLUE's 89% fair. These test whether the model still works on today's wording. The rules
-   that keep it a fair test are in the
+1. **Our own clauses from current ToS.** Each member labels about 50 sentences from the current ToS of an app
+   students use (the Canadian version where there is one): 5 per unfair type and 10 fair ones, so the group's set has
+   20 sentences per unfair type and 40 fair, instead of LexGLUE's 89% fair. These test whether the model still works
+   on today's wording. The rules that keep it a fair test are in the
    [labelling guide](https://github.com/laoneya31/IAT-360-NLP-Group20/blob/main/docs/LABELLING_GUIDE.md): clauses are
    chosen by reading the ToS, never by running the model; 10 clauses per member are labelled again by another member
-   (Cohen's kappa); every file is checked automatically (missing values, unknown labels, duplicates, sentences copied
-   from LexGLUE, quota).
+   (Cohen's kappa); every file is checked automatically (missing values, unknown labels, duplicates, sentences that are
+   the same clause as a LexGLUE sentence, quota).
 2. **A balanced LexGLUE test set**: all 172 unfair test sentences plus 172 random fair ones. On it, flagging
    nothing scores 50% accuracy instead of 89%.
+
+**The clauses we collected** (`data/new_clauses/`, retrieved December 2026): 198 sentences. When an app's ToS had too
+few clauses of a type, the member took them from a second app, as the guide allows, and recorded it in the `app`
+column.
+
+| Member | Main app | Other apps | LTD | TER | CH | CR | USE | LAW | J | A | Fair | Sentences |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Daksh | Discord (45) | Twitch 3, Steam 1, Reddit 1 | 7 | 5 | 6 | 5 | 5 | 5 | 6 | 8 | 14 | 50 |
+| Jasper | TikTok (35) | X 8 | 6 | 5 | 4 | 5 | 5 | 5 | 5 | 7 | 11 | 43 |
+| Lavanya | Spotify (42) | Apple Media Services 7, YouTube 6 | 7 | 6 | 8 | 6 | 7 | 5 | 5 | 8 | 11 | 55 |
+| Zainab | Instagram (50) | – | 6 | 2 | 4 | 3 | 5 | 2 | 3 | 0 | 31 | 50 |
+| **Total** | | | 26 | 18 | 22 | 19 | 22 | 17 | 19 | 23 | 67 | 198 |
+
+Most labels reach the target of 20; termination (18), content removal (19), choice of law (17) and jurisdiction (19)
+fall just short, mainly because Instagram's ToS has no arbitration clause and few dispute clauses. Two clauses are
+longer than 128 tokens (daksh-25, lavanya-44); in both, the unfair part comes first.
+
+Examples (labels as in the file; an empty label means fair):
+
+| Sentence | Labels |
+|---|---|
+| "By using Discord's services, you agree to these terms." | USE |
+| "We reserve the right to block, remove, and/or permanently delete your content for any reason, ..." | CR |
+| "If Discord initiates arbitration, and for residents in Canada, arbitration shall be initiated in the County of New Castle, Delaware, ..." | A; J |
+| "We're required to do so to comply with a legal requirement or court order." (a reason for termination) | fair |
+
+**Overlap with LexGLUE.** The first version of the check looked only for identical sentences and found none, but
+LexGLUE puts spaces around punctuation, so even identical sentences did not match. With the similarity rule used for
+the extra data (section 6, 0.8 or more), **22 clauses are the same clause as a LexGLUE training sentence**: 20 of the
+Spotify ones (7 identical) and 2 of Instagram's. Spotify's older ToS is part of LexGLUE, and much of its wording has
+not changed. The model has seen these sentences in training, so they would make the results look better than they
+are. *[Group decision: replace them, or report `new_clauses` with and without them.]*
+
+**Agreement.** So far 20 clauses have a second label (Daksh reviewed 10 of Jasper's, Jasper 10 of Lavanya's). 19 of 20
+have identical labels. The one disagreement is a Spotify clause ("we may modify, suspend, or stop ... providing all or
+part of the Spotify Service"): CH for the labeller, CH and TER for the reviewer, which gives termination a kappa of
+0.64; every other label that occurs agrees fully (kappa 1.0). *[Update when Zainab's review of Daksh's clauses and
+Lavanya's review of Zainab's are in.]*
 
 Two more test sets were added after our instructor's feedback (sections 6 and 7): `test_new_tos`, 701 sentences
 from 3 Terms of Service that are in neither LexGLUE nor our training data, and 55 **edge cases** we wrote to probe
@@ -180,6 +218,9 @@ German, Italian and Polish (Drawzeski et al., 2021; on Hugging Face as `joelnikl
 | Gain | +47% | +35% | +27% | +26% | +20% | +49% | +53% | +50% | +55% | +53% |
 | `test_new_tos` | 25 | 15 | 8 | 10 | 6 | 3 | 7 | 4 | 632 | 701 |
 
+The runs below used 2,908 extra sentences. Once all our clauses were in, 3 more extra sentences turned out to be the
+same clause as one of them and are now removed too, so the final model trains on 2,905.
+
 **Do the labels mean the same thing?** 1,888 sentences (5+ words) appear word for word in both corpora. They have
 identical labels in **97.5%** of cases, with Cohen's kappa 0.85-0.95 per label (arbitration 0.75, on 10 sentences).
 The newer annotation marks limitation of liability slightly more often (17 sentences vs 2 the other way).
@@ -274,6 +315,9 @@ and per-label thresholds tuned on validation.
 - **Overlap between datasets.** The extra corpus shares 2,556 of its 6,182 English sentences with LexGLUE, often
   with different punctuation or small edits, so exact matching was not enough. Character n-gram similarity found
   them, which kept LexGLUE validation and test sentences out of training.
+- **Our own clauses were not as new as they looked.** The check against LexGLUE first compared exact text and found
+  nothing, because LexGLUE spaces out its punctuation. Using the same similarity rule as for the extra data found 22
+  clauses that LexGLUE already contains (mostly Spotify, whose older ToS is in LexGLUE).
 - **Library changes.** Transformers 5 removed the `warmup_ratio` setting that older tutorials use, so the shared code
   was written and tested against the exact versions in `requirements.txt`.
 
