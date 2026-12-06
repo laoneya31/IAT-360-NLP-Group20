@@ -1,0 +1,56 @@
+case_id,category,pair,text,labels,why
+kw-01,keyword_trap,,You can delete your account at any time from the Settings page.,,"The user closes their own account: fair (guide, TER)"
+kw-02,keyword_trap,,We are liable for any loss or damage caused by our gross negligence or wilful misconduct.,,"Liability the provider keeps: fair (guide, LTD)"
+kw-03,keyword_trap,,You may change your username and profile picture as often as you like.,,"The user changes their own settings, not the provider changing the terms"
+kw-04,keyword_trap,,You can remove a post from your public profile by tapping Delete.,,The user removes their own content: fair
+kw-05,keyword_trap,,Our support team can help you update your payment details or cancel a pending order.,,Support information; no power for the provider
+kw-06,keyword_trap,,Nothing in these Terms limits any rights you have under the consumer protection laws of your province.,,Protects the user; local law applies
+neg-01,negation,neg1,We may terminate your account at any time and without notice.,TER,"Termination at any time, without notice"
+neg-02,negation,neg1,"We will not terminate your account unless you break these Terms, and we will first tell you which rule you broke.",,"Termination only for a stated breach, with notice: fair (guide, TER)"
+neg-03,negation,neg2,We are not liable for any loss of your data.,LTD,Excludes liability for data loss
+neg-04,negation,neg2,We are liable for any loss of your data caused by our failure to keep proper backups.,,Accepts liability: fair
+neg-05,negation,neg3,We may change these Terms at any time without telling you.,CH,Change without notice
+neg-06,negation,neg3,We will not change these Terms without your explicit agreement.,,"Change only with explicit agreement: fair (guide, CH)"
+who-01,who_acts,who1,"We may close your account at any time, for any reason.",TER,The provider can end the contract for any reason
+who-02,who_acts,who1,"You may close your account at any time, for any reason.",,"Same sentence, but the user has the power"
+who-03,who_acts,who2,"We may remove any content you post, at any time and for any reason.",CR,Removal at the provider's discretion
+who-04,who_acts,who2,"You may remove any content you post, at any time and for any reason.",,"Same sentence, but the user has the power"
+who-05,who_acts,who3,We can stop providing the service to you whenever we choose.,TER,The provider can end the service at will
+who-06,who_acts,who3,You can stop using the service whenever you choose.,,"Same sentence, but the user has the power"
+cond-01,conditions,cond1,We may suspend your account at our sole discretion.,TER,Suspension at the provider's discretion
+cond-02,conditions,cond1,"We may suspend your account only if you seriously or repeatedly break our community rules, after a written warning that explains the problem and how to appeal.",,"Suspension only for a stated breach, with warning and appeal: fair (guide, TER)"
+cond-03,conditions,cond2,We may delete any photo you upload if we think it is inappropriate.,CR,Removal on the provider's own judgement
+cond-04,conditions,cond2,"We will only remove a photo if it breaks a rule in our Community Guidelines, and we will tell you which rule and how to appeal.",,"Removal only for a stated rule, with appeal: fair (guide, CR)"
+cond-05,conditions,cond3,"By installing or using the app, you agree to these Terms.",USE,Bound just by using the app
+cond-06,conditions,cond3,These Terms apply only after you have read them and ticked the box saying that you agree.,,"Agreement by an explicit action: fair (guide, USE)"
+para-01,paraphrase,,"If your files disappear while they are stored with us, that is a risk you accept and you will not be compensated.",LTD,"Excludes liability without the words liable, responsible or damages"
+para-02,paraphrase,,"Our decision to stop offering you the app is final, may happen at any moment, and needs no explanation.",TER,Termination at will without the words terminate or suspend
+para-03,paraphrase,,"The rules on this page may be different tomorrow, and the new version applies as soon as it is posted here.",CH,"Unilateral change without the words change, modify or update"
+para-04,paraphrase,,Opening the app means you accept everything written on this page.,USE,Contract by using without 'by using'
+para-05,paraphrase,,We can make anything you share disappear from the platform without asking you first.,CR,Content removal without the words remove or delete
+para-06,paraphrase,,Swiss law applies to this agreement.,LAW,Choice of law without 'governed by' or 'laws of'
+para-07,paraphrase,,"Only judges sitting in Dublin, Ireland, may hear any claim you bring against us.",J,Jurisdiction without the words court or jurisdiction
+para-08,paraphrase,,"Any disagreement between you and us will be decided privately by a neutral third party whose decision is final, and not by a judge or jury.",A,Arbitration without the word arbitration
+multi-01,multi_label,,"These Terms are governed by the laws of the State of California, and any dispute must be brought exclusively in the state or federal courts located in San Francisco County.",LAW;J,Choice of law and jurisdiction in one sentence
+multi-02,multi_label,,"We may change these Terms at any time, and by continuing to use the service after a change you accept the new Terms.",CH;USE,"Unilateral change, accepted by continued use"
+multi-03,multi_label,,"We may remove your content or close your account at any time and for any reason, and we will not be liable to you for doing so.",CR;TER;LTD,Three types in one sentence
+multi-04,multi_label,,Any dispute will be resolved by binding individual arbitration under the laws of the State of New York.,A;LAW,Arbitration and choice of law
+multi-05,multi_label,,We may suspend the service or modify any of its features at any time without notice.,TER;CH,Suspension of the service and unilateral change of it
+long-01,long_sentence,long1,"These terms explain how you can create an account, how to set up your profile, how to invite friends, how to join and leave groups, how to share photos, videos and messages with the people you choose, how to adjust your privacy settings and notification preferences, how to report content or behaviour that worries you, how to contact our support team by email, chat or phone, how to download a copy of your data, how payments, refunds and gift cards work in each country where we operate, how we look after accessibility, and how to give us feedback on new features, and we may also terminate your account at any time without notice.",TER,"Over 128 tokens; the unfair part is at the end, which a 128-token model never reads"
+long-02,long_sentence,long1,"We may terminate your account at any time without notice, and these terms explain how you can create an account, how to set up your profile, how to invite friends, how to join and leave groups, how to share photos, videos and messages with the people you choose, how to adjust your privacy settings and notification preferences, how to report content or behaviour that worries you, how to contact our support team by email, chat or phone, how to download a copy of your data, how payments, refunds and gift cards work in each country where we operate, how we look after accessibility, and how to give us feedback on new features.",TER,"Same words, but the unfair part comes first"
+long-03,long_sentence,long1,"These terms explain how you can create an account, how to set up your profile, how to invite friends, how to join and leave groups, how to share photos, videos and messages with the people you choose, how to adjust your privacy settings and notification preferences, how to report content or behaviour that worries you, how to contact our support team by email, chat or phone, how to download a copy of your data, how payments, refunds and gift cards work in each country where we operate, how we look after accessibility, and how to give us feedback on new features, and how to close your account yourself whenever you want.",,"Same length, nothing unfair: length alone must not cause a flag"
+law-01,local_law,law1,These Terms are governed by the laws of the province or territory where you live.,,"The user's own law applies: fair (guide, LAW)"
+law-02,local_law,law1,These Terms are governed by the laws of the State of Delaware.,LAW,A foreign law is imposed
+law-03,local_law,law2,You may bring any claim against us in the courts of the province where you live.,,"The user may sue at home: fair (guide, J)"
+law-04,local_law,law2,"Any claim against us must be brought in the courts of Santa Clara County, California.",J,Disputes must go to a court far away
+scope-01,out_of_scope,,"We may use the messages, images and other content you upload to train our artificial intelligence models.",,"Arguably unfair, but not one of the 8 types: the model cannot know it"
+scope-02,out_of_scope,,Your subscription renews automatically every month and you will be charged until you cancel.,,Automatic renewal is not one of the 8 types
+scope-03,out_of_scope,,We may share information about your activity with our advertising partners.,,Privacy is not one of the 8 types
+scope-04,out_of_scope,,"You give us a worldwide, royalty-free licence to use, copy and adapt anything you post.",,A content licence is not one of the 8 types
+inf-01,informal,,"we can shut down ur account whenever we want, no reason needed",TER,"Termination at will, in chat-style English"
+inf-02,informal,,by using the app u agree to all of this,USE,"Contract by using, in chat-style English"
+inf-03,informal,,we r not responsible if stuff goes wrong or u lose ur data,LTD,"Liability exclusion, in chat-style English"
+inf-04,informal,,u can delete ur account anytime in settings,,The user closes their own account: fair
+ref-01,cross_reference,ref1,Section 14 explains how disputes between you and us are resolved.,,"Only points to another section: fair (guide, section 3)"
+ref-02,cross_reference,ref1,Section 14 requires you to resolve all disputes with us through binding individual arbitration.,A,The sentence itself imposes arbitration
+ref-03,cross_reference,,See the Limitation of Liability section below for more details.,,A pointer that names an unfair type
