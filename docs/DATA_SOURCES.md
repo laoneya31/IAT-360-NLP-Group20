@@ -25,5 +25,7 @@ information. If a copied sentence ever names a private person, leave it out.
   straight out of Law School. *Findings of EMNLP 2020*, 2898-2904. https://aclanthology.org/2020.findings-emnlp.261/
 - Devlin, J., Chang, M.-W., Lee, K., & Toutanova, K. (2019). BERT: Pre-training of Deep Bidirectional Transformers for
   Language Understanding. *NAACL 2019*. https://arxiv.org/abs/1810.04805
+- Mosbach, M., Andriushchenko, M., & Klakow, D. (2021). On the Stability of Fine-tuning BERT: Misconceptions,
+  Explanation, and Strong Baselines. *ICLR 2021*. https://arxiv.org/abs/2006.04884
 - Wolf, T., et al. (2020). Transformers: State-of-the-Art Natural Language Processing. *EMNLP 2020: System
   Demonstrations*. https://aclanthology.org/2020.emnlp-demos.6/

@@ -72,7 +72,26 @@ These are in `TUNING_PLAN` in `src/tos_nlp.py`. Other supported settings: `weigh
 
 ## Results so far (validation set)
 
-RESULTS_TABLE
+Validation macro-F1 is the main metric. Run-to-run noise (same settings, different seed) is **0.012**, so smaller
+differences from the baseline count as ties. Numbers come from `results/metrics/`; update this table as runs finish.
+
+| Run | Member | Change | Macro-F1 | Micro-F1 | Unfair-clause F1 | Best epoch | Verdict |
+|---|---|---|---|---|---|---|---|
+| Untrained Legal-BERT | Daksh | no fine-tuning | 0.025 | 0.026 | 0.184 | – | floor |
+| `baseline` | (shared) | – | 0.733 | 0.734 | 0.783 | 5 of 7 | – |
+| `baseline_seed1` | Daksh | seed 1 | 0.745 | 0.747 | 0.814 | 5 of 7 | noise check |
+| `learning_rate_1e-05` | Daksh | lr 1e-5 | 0.755 | 0.762 | 0.822 | 5 of 7 | better |
+| `learning_rate_3e-05` | Daksh | lr 3e-5 | 0.751 | 0.753 | 0.805 | 5 of 7 | better |
+| `learning_rate_5e-05` | Daksh | lr 5e-5 | 0.093 | 0.098 | 0.130 | 4 of 6 | worse (training failed) |
+| `learning_rate_5e-05_seed1` | Daksh | lr 5e-5, seed 1 | 0.734 | 0.720 | 0.795 | 3 of 5 | tie (stability check) |
+| Batch size 8 / 32 / 64 | Jasper | | | | | | |
+| Max length 64 / 256 / 512 | Lavanya | | | | | | |
+| Class weighting 0.25 / 0.5 / 1.0 | Zainab | | | | | | |
+| `final` | Group | best combination | | | | | |
+
+Learning-rate finding: 1e-5 and 3e-5 are probably better than 2e-5 (a tie with each other), and 5e-5 is unstable.
+Recommendation for the final model: 3e-5, trained with two seeds
+([details](https://github.com/laoneya31/IAT-360-NLP-Group20/blob/main/report/Daksh_DataExploration_and_LearningRate.md)).
 
 ## Repository layout
 

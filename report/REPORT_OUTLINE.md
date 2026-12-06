@@ -22,7 +22,8 @@ dataset for our use case to test the model**. The report is a PDF on Canvas, and
 - [x] Dataset exploration and label analysis (Daksh's notebook, sections 2-3)
 - [x] Test-set design, label checks, balanced LexGLUE test set (Daksh's notebook, section 4)
 - [x] Baseline trained and evaluated on validation; run-to-run noise measured (Daksh's notebook, section 6)
-- [x] Learning-rate tuning (Daksh's notebook, section 7)
+- [x] Learning-rate tuning (Daksh's notebook, section 7); recommendation for the final model: 3e-5, two seeds
+- [x] Daksh's notebook saved with outputs; his runs' results committed to `results/`
 - [ ] About 50 labelled clauses per member in `data/new_clauses/`, validated, quota met
 - [ ] 10 clauses per member double-labelled; agreement reported
 - [ ] Batch size, max length and class-weight tuning
