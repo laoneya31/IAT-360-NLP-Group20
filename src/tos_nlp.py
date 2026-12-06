@@ -388,8 +388,10 @@ def validate_new_clauses(df: pd.DataFrame, lexglue=None, tokenizer=None, max_len
     """Check the labelled clauses before anyone evaluates on them.
 
     Errors make the set unusable: missing columns or values, unknown labels, duplicates, member names.
-    Warnings need a look: clauses that also appear in LexGLUE (they would leak training data into our test set),
-    clauses longer than max_length tokens (the end is cut off), and members below their quota.
+    Warnings need a look: clauses that are the same clause as a LexGLUE sentence (similarity >= NEAR_DUPLICATE, the
+    rule used for the extra data; an exact match misses them, because LexGLUE puts spaces around punctuation), as they
+    would leak training data into our test set; clauses longer than max_length tokens (the end is cut off); and
+    members below their quota.
     """
     errors, warnings = [], []
     missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
@@ -416,10 +418,14 @@ def validate_new_clauses(df: pd.DataFrame, lexglue=None, tokenizer=None, max_len
     dup = df[df["text"].duplicated(keep=False) & (df["text"] != "")]
     for text, group in dup.groupby("text"):
         errors.append(f"same clause entered {len(group)} times ({', '.join(group['clause_id'])}): {text[:70]}...")
-    if lexglue is not None:
-        seen = {t.strip().lower() for split in lexglue for t in lexglue[split]["text"]}
-        for i in df.index[df["text"].isin(seen)]:
-            warnings.append(f"{df.at[i, 'clause_id']}: identical sentence is in LexGLUE, so it is not new data")
+    if lexglue is not None and len(df):
+        ref_text = [t for split in lexglue for t in lexglue[split]["text"]]
+        ref_split = [split for split in lexglue for _ in lexglue[split]["text"]]
+        sim, nearest = max_similarity(df["text"].astype(str).tolist(), ref_text, return_index=True)
+        for k, i in enumerate(df.index):
+            if sim[k] >= NEAR_DUPLICATE:
+                warnings.append(f"{df.at[i, 'clause_id']}: same clause as a LexGLUE {ref_split[nearest[k]]} sentence "
+                                f"(similarity {sim[k]:.2f}), so it is not new data")
     if tokenizer is not None and max_length:
         lengths = [len(tokenizer(t)["input_ids"]) for t in df["text"]]
         for cid, n in zip(df["clause_id"], lengths):
@@ -484,9 +490,17 @@ def new_clause_dataset(df: pd.DataFrame):
 
 
 def agreement(df: pd.DataFrame) -> pd.DataFrame:
-    """Cohen's kappa per label between the labeller and a second member, on clauses with `review_labels` filled in."""
+    """Cohen's kappa per label between the labeller and a second member, on clauses with a `reviewer`.
+
+    An empty `review_labels` on a reviewed clause means the reviewer judged it fair, so it counts too.
+    """
     from sklearn.metrics import cohen_kappa_score
-    sub = df[df["review_labels"].astype(str).str.strip() != ""] if "review_labels" in df else df.iloc[:0]
+    if "reviewer" in df:
+        sub = df[df["reviewer"].astype(str).str.strip() != ""]
+    elif "review_labels" in df:
+        sub = df[df["review_labels"].astype(str).str.strip() != ""]
+    else:
+        sub = df.iloc[:0]
     if sub.empty:
         print("No double-labelled clauses yet (fill in `reviewer` and `review_labels`).")
         return pd.DataFrame()
@@ -511,21 +525,26 @@ def _dedup_key(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", normalise(text)).strip()
 
 
-def max_similarity(texts, reference) -> np.ndarray:
+def max_similarity(texts, reference, return_index: bool = False):
     """For each text, its highest similarity to any reference text (cosine of character 3- to 5-gram TF-IDF).
 
     1.0 is the same sentence. From about 0.8 it is the same clause with small edits (another version of the same
     ToS, other punctuation or a changed company name); different clauses on the same topic score about 0.4 to 0.7.
+    With return_index=True, also returns the position of the most similar reference text.
     """
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.metrics.pairwise import linear_kernel
     a, b = [_dedup_key(t) for t in texts], [_dedup_key(t) for t in reference]
     if not a or not b:
-        return np.zeros(len(a))
+        zeros = np.zeros(len(a))
+        return (zeros, np.zeros(len(a), dtype=int)) if return_index else zeros
     vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=2).fit(a + b)
     ref = vec.transform(b)
-    return np.concatenate([linear_kernel(vec.transform(a[i:i + 1000]), ref).max(axis=1)
-                           for i in range(0, len(a), 1000)])
+    blocks = [linear_kernel(vec.transform(a[i:i + 1000]), ref) for i in range(0, len(a), 1000)]
+    best = np.concatenate([m.max(axis=1) for m in blocks])
+    if return_index:
+        return best, np.concatenate([m.argmax(axis=1) for m in blocks])
+    return best
 
 
 def _our_texts() -> list[str]:

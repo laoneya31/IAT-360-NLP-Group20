@@ -36,7 +36,8 @@ A sentence with two labels counts towards both. `tn.balance_table()` shows where
   flags, we would leave out exactly the clauses it misses, and the test would look better than the model is.
 - **Fair clauses should be real clauses** from the same ToS, about payments, privacy, user obligations or support.
   Not headings, addresses or one-word lines. Prefer fair clauses that look legal, because those are the hard cases.
-- Skip a sentence if it is identical to one in LexGLUE: the validation check warns about it.
+- Skip a sentence if it is the same clause as one in LexGLUE, even with small edits (the model was trained on it):
+  the validation check warns about it (similarity 0.8 or more).
 
 ## 3. The labels
 
@@ -76,7 +77,7 @@ Copy [`data/new_clauses/_template.csv`](../data/new_clauses/_template.csv) to `d
 | `text` | yes | The sentence, exactly as written |
 | `labels` | | Codes separated by `;`, empty if fair |
 | `reviewer` | | Member who labelled it a second time |
-| `review_labels` | | The reviewer's labels, made without looking at `labels` |
+| `review_labels` | | The reviewer's labels, made without looking at `labels`; empty if the reviewer judged it fair |
 | `notes` | | Anything unclear, e.g. why you chose a label |
 
 **Label Studio (optional).** To label in [Label Studio](https://labelstud.io/), create a *Text Classification*
