@@ -68,8 +68,10 @@ BASELINE = dict(
     patience=2,              # stop after 2 epochs without a better validation macro-F1
     threshold=0.5,           # a label is predicted when its sigmoid probability is >= 0.5
     seed=42,
+    extra_data=False,        # True adds the extra CLAUDETTE sentences to the LexGLUE training set (load_extra)
 )
-TUNABLE = ("learning_rate", "batch_size", "max_length", "weight_decay", "warmup_ratio", "dropout", "pos_weight_power")
+TUNABLE = ("learning_rate", "batch_size", "max_length", "weight_decay", "warmup_ratio", "dropout", "pos_weight_power",
+           "extra_data")
 SELECTION_METRIC = "macro_f1"  # validation macro-F1 over the 8 unfair labels: picks the epoch and compares runs
 
 # One hyperparameter per member, three values each, none shared (assignment rule). Agreed values go here so that
@@ -82,8 +84,21 @@ TUNING_PLAN = {
 }
 KEEP_WEIGHTS = ("baseline", "final")  # only these models are saved to Drive; tuning runs keep metrics only
 
+# Extra training data (professor's feedback: LexGLUE alone may not be enough). The English part of the newer,
+# multilingual CLAUDETTE corpus: 25 Terms of Service re-annotated with the same 8 categories (Drawzeski et al., 2021).
+EXTRA_DATASET = "joelniklaus/online_terms_of_service"
+EXTRA_UNFAIR_LEVELS = ("potentially_unfair", "clearly_unfair")  # LexGLUE also labels potentially or clearly unfair
+NEAR_DUPLICATE = 0.8  # character n-gram cosine similarity from which two sentences count as the same clause
+
+# Edge cases: short invented sentences, each testing one known weakness (data/edge_cases.csv)
+EDGE_CASES = REPO / "data" / "edge_cases.csv"
+
 # Test sets are only for the baseline and the final model. Tuning compares runs on the validation set.
-TEST_SPLITS = ("test", "test_balanced", "new_clauses")
+#   test, test_balanced   LexGLUE test set, and its balanced version
+#   test_new_tos          3 Terms of Service that are not in LexGLUE at all (Weebly, Yelp, Zynga), from the extra corpus
+#   new_clauses           our own labelled clauses from current ToS
+#   edge_cases            our invented edge cases
+TEST_SPLITS = ("test", "test_balanced", "test_new_tos", "new_clauses", "edge_cases")
 
 _QUICK_CHECK = False
 
@@ -210,8 +225,18 @@ def _write(rel: str, writer):
 
 
 def _find(rel: str) -> Path | None:
-    """Look for a result file in the repo first, then in the Drive backup (a teammate may not have committed yet)."""
-    for root in [results_root(), _drive_results()]:
+    """Look for a result file in the repo first, then in the Drive backup (a teammate may not have committed yet).
+
+    In quick-check mode the scratch folder comes first, then the real results, which are read but never written:
+    a template can then be checked end to end against the real baseline without touching any result.
+    """
+    roots = [results_root()]
+    if _QUICK_CHECK:
+        drive = find_team_drive()
+        roots += [RESULTS, drive / "results" if drive else None]
+    else:
+        roots.append(_drive_results())
+    for root in roots:
         if root and (root / rel).exists():
             return root / rel
     return None
@@ -363,8 +388,10 @@ def validate_new_clauses(df: pd.DataFrame, lexglue=None, tokenizer=None, max_len
     """Check the labelled clauses before anyone evaluates on them.
 
     Errors make the set unusable: missing columns or values, unknown labels, duplicates, member names.
-    Warnings need a look: clauses that also appear in LexGLUE (they would leak training data into our test set),
-    clauses longer than max_length tokens (the end is cut off), and members below their quota.
+    Warnings need a look: clauses that are the same clause as a LexGLUE sentence (similarity >= NEAR_DUPLICATE, the
+    rule used for the extra data; an exact match misses them, because LexGLUE puts spaces around punctuation), as they
+    would leak training data into our test set; clauses longer than max_length tokens (the end is cut off); and
+    members below their quota.
     """
     errors, warnings = [], []
     missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
@@ -391,10 +418,14 @@ def validate_new_clauses(df: pd.DataFrame, lexglue=None, tokenizer=None, max_len
     dup = df[df["text"].duplicated(keep=False) & (df["text"] != "")]
     for text, group in dup.groupby("text"):
         errors.append(f"same clause entered {len(group)} times ({', '.join(group['clause_id'])}): {text[:70]}...")
-    if lexglue is not None:
-        seen = {t.strip().lower() for split in lexglue for t in lexglue[split]["text"]}
-        for i in df.index[df["text"].isin(seen)]:
-            warnings.append(f"{df.at[i, 'clause_id']}: identical sentence is in LexGLUE, so it is not new data")
+    if lexglue is not None and len(df):
+        ref_text = [t for split in lexglue for t in lexglue[split]["text"]]
+        ref_split = [split for split in lexglue for _ in lexglue[split]["text"]]
+        sim, nearest = max_similarity(df["text"].astype(str).tolist(), ref_text, return_index=True)
+        for k, i in enumerate(df.index):
+            if sim[k] >= NEAR_DUPLICATE:
+                warnings.append(f"{df.at[i, 'clause_id']}: same clause as a LexGLUE {ref_split[nearest[k]]} sentence "
+                                f"(similarity {sim[k]:.2f}), so it is not new data")
     if tokenizer is not None and max_length:
         lengths = [len(tokenizer(t)["input_ids"]) for t in df["text"]]
         for cid, n in zip(df["clause_id"], lengths):
@@ -459,9 +490,17 @@ def new_clause_dataset(df: pd.DataFrame):
 
 
 def agreement(df: pd.DataFrame) -> pd.DataFrame:
-    """Cohen's kappa per label between the labeller and a second member, on clauses with `review_labels` filled in."""
+    """Cohen's kappa per label between the labeller and a second member, on clauses with a `reviewer`.
+
+    An empty `review_labels` on a reviewed clause means the reviewer judged it fair, so it counts too.
+    """
     from sklearn.metrics import cohen_kappa_score
-    sub = df[df["review_labels"].astype(str).str.strip() != ""] if "review_labels" in df else df.iloc[:0]
+    if "reviewer" in df:
+        sub = df[df["reviewer"].astype(str).str.strip() != ""]
+    elif "review_labels" in df:
+        sub = df[df["review_labels"].astype(str).str.strip() != ""]
+    else:
+        sub = df.iloc[:0]
     if sub.empty:
         print("No double-labelled clauses yet (fill in `reviewer` and `review_labels`).")
         return pd.DataFrame()
@@ -475,6 +514,164 @@ def agreement(df: pd.DataFrame) -> pd.DataFrame:
     exact = (a == b).all(1).mean()
     rows.append({"label": "all labels identical", "clauses": len(sub), "agree": exact, "kappa": float("nan")})
     return pd.DataFrame(rows).set_index("label")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Extra training data (CLAUDETTE, newer annotation) and edge cases
+# ---------------------------------------------------------------------------------------------------------------------
+
+def _dedup_key(text: str) -> str:
+    """Letters and digits only, so 'terms, at' and 'terms , at' (LexGLUE's spacing) give the same key."""
+    return re.sub(r"[^a-z0-9]+", " ", normalise(text)).strip()
+
+
+def max_similarity(texts, reference, return_index: bool = False):
+    """For each text, its highest similarity to any reference text (cosine of character 3- to 5-gram TF-IDF).
+
+    1.0 is the same sentence. From about 0.8 it is the same clause with small edits (another version of the same
+    ToS, other punctuation or a changed company name); different clauses on the same topic score about 0.4 to 0.7.
+    With return_index=True, also returns the position of the most similar reference text.
+    """
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import linear_kernel
+    a, b = [_dedup_key(t) for t in texts], [_dedup_key(t) for t in reference]
+    if not a or not b:
+        zeros = np.zeros(len(a))
+        return (zeros, np.zeros(len(a), dtype=int)) if return_index else zeros
+    vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=2).fit(a + b)
+    ref = vec.transform(b)
+    blocks = [linear_kernel(vec.transform(a[i:i + 1000]), ref) for i in range(0, len(a), 1000)]
+    best = np.concatenate([m.max(axis=1) for m in blocks])
+    if return_index:
+        return best, np.concatenate([m.argmax(axis=1) for m in blocks])
+    return best
+
+
+def _our_texts() -> list[str]:
+    """Our own test sentences (new clauses and edge cases), which must never end up in training data."""
+    texts = load_edge_cases()["text"].tolist() if EDGE_CASES.exists() else []
+    try:
+        texts += load_new_clauses()["text"].tolist()
+    except Exception as e:  # a broken member CSV must not stop training; validation reports it elsewhere
+        print("warning: could not read data/new_clauses for the overlap check:", e)
+    return [t for t in texts if t]
+
+
+def load_extra(verbose: bool = True):
+    """Extra labelled sentences: the English part of the newer CLAUDETTE corpus (Drawzeski et al., 2021).
+
+    Returns a DatasetDict with the same columns as LexGLUE (`text`, multi-hot `labels`, `label_ids`) plus `company`:
+      train          sentences of 22 Terms of Service, added to the LexGLUE training set when extra_data=True
+      test_new_tos   sentences of 3 Terms of Service that are not in LexGLUE at all (Weebly, Yelp, Zynga): a test set
+    Labels: the same 8 categories. A sentence gets a category only when it is tagged potentially or clearly unfair,
+    as in LexGLUE (this corpus also tags clearly *fair* clauses with their topic, e.g. a fair choice of law, which
+    makes them useful hard negatives). Its 9th category, privacy included (pinc), is not one of our labels.
+    Removed: empty lines and bare web addresses, repeated sentences, and every sentence that is the same clause as
+    one in LexGLUE (similarity >= NEAR_DUPLICATE, any split), so LexGLUE validation and test sentences cannot leak
+    into training. Training sentences that repeat a test_new_tos sentence, a new clause or an edge case are removed.
+    """
+    if "extra" not in _DATA_CACHE:
+        from datasets import Dataset, DatasetDict, load_dataset
+        raw = load_dataset(EXTRA_DATASET)
+        df = pd.concat([raw[s].to_pandas().assign(source_split=s) for s in raw], ignore_index=True)
+        df = df[df["language"] == "en"].copy()
+        steps = [("English sentences (25 Terms of Service)", len(df))]
+        df["text"] = df["sentence"].map(normalise)
+        df["key"] = df["text"].map(_dedup_key)
+        df = df[(df["key"] != "") & ~df["text"].str.fullmatch(r"(https?://|www\.)\S*")]
+        steps.append(("without empty lines and bare web addresses", len(df)))
+        df = df.drop_duplicates("key")
+        steps.append(("without repeated sentences", len(df)))
+        lex = _data()
+        df["sim_lexglue"] = max_similarity(df["text"].tolist(), [t for s in lex for t in lex[s]["text"]])
+        df = df[df["sim_lexglue"] < NEAR_DUPLICATE]
+        steps.append((f"without clauses that are also in LexGLUE (similarity >= {NEAR_DUPLICATE})", len(df)))
+        test = df[df["source_split"] == "test"]
+        train = df[df["source_split"] != "test"]
+        steps.append(("  of which test_new_tos (Weebly, Yelp, Zynga)", len(test)))
+        held_out = test["text"].tolist() + _our_texts()
+        train = train[max_similarity(train["text"].tolist(), held_out) < NEAR_DUPLICATE]
+        steps.append(("  of which training, without clauses also in test_new_tos or our own test sets", len(train)))
+
+        def to_dataset(part):
+            unfair = part["unfairness_level"].isin(EXTRA_UNFAIR_LEVELS).to_numpy()
+            topics = part[[c.lower() for c in CODES]].to_numpy(bool) & unfair[:, None]
+            ids = [np.flatnonzero(row).tolist() for row in topics]
+            return Dataset.from_dict({"text": part["text"].tolist(), "labels": [to_multi_hot(i) for i in ids],
+                                      "label_ids": ids, "company": part["company"].tolist(),
+                                      "unfairness_level": part["unfairness_level"].tolist()})
+
+        _DATA_CACHE["extra"] = DatasetDict({"train": to_dataset(train), "test_new_tos": to_dataset(test)})
+        _DATA_CACHE["extra_steps"] = steps
+    if verbose:
+        for step, n in _DATA_CACHE["extra_steps"]:
+            print(f"{n:>6,}  {step}")
+    return _DATA_CACHE["extra"]
+
+
+def extra_label_agreement(min_words: int = 5) -> pd.DataFrame:
+    """Do the two corpora label the same sentence the same way? A check that the extra labels mean what ours mean.
+
+    Uses the sentences (at least `min_words` words) that appear word for word in both the extra corpus and LexGLUE.
+    These are left out of the extra training data, so they cost nothing to check. Per label: sentences where both
+    say yes, only LexGLUE says yes, only the extra corpus says yes, and Cohen's kappa.
+    """
+    from datasets import load_dataset
+    from sklearn.metrics import cohen_kappa_score
+    lex = _data()
+    gold = {}
+    for s in lex:
+        for t, ids in zip(lex[s]["text"], lex[s]["label_ids"]):
+            gold.setdefault(_dedup_key(t), set()).add(tuple(sorted(ids)))
+    raw = load_dataset(EXTRA_DATASET)
+    a, b = [], []
+    for split in raw:
+        for r in raw[split]:
+            key = _dedup_key(r["sentence"])
+            if r["language"] != "en" or len(key.split()) < min_words or len(gold.get(key, ())) != 1:
+                continue
+            unfair = r["unfairness_level"] in EXTRA_UNFAIR_LEVELS
+            a.append(to_multi_hot(next(iter(gold[key]))))
+            b.append(to_multi_hot([i for i, c in enumerate(CODES) if unfair and r[c.lower()]]))
+    a, b = np.array(a, int), np.array(b, int)
+    rows = [{"label": c, "both": int((a[:, j] & b[:, j]).sum()), "only LexGLUE": int((a[:, j] > b[:, j]).sum()),
+             "only extra": int((a[:, j] < b[:, j]).sum()), "kappa": cohen_kappa_score(a[:, j], b[:, j])}
+            for j, c in enumerate(CODES)]
+    rows.append({"label": "all 8 labels identical", "both": int((a == b).all(1).sum()), "only LexGLUE": None,
+                 "only extra": None, "kappa": None})
+    table = pd.DataFrame(rows).set_index("label")
+    print(f"{len(a):,} sentences of {min_words}+ words appear in both corpora; identical labels on "
+          f"{(a == b).all(1).mean():.1%} of them")
+    return table
+
+
+def label_counts(dataset) -> dict:
+    """Sentences per label code, plus fair sentences and the total (a sentence with two labels counts for both)."""
+    y = np.asarray(dataset["labels"]).astype(int)
+    return {**dict(zip(CODES, y.sum(0).tolist())), FAIR: int((y.sum(1) == 0).sum()), "sentences": len(y)}
+
+
+def load_edge_cases(path=EDGE_CASES) -> pd.DataFrame:
+    """Our edge cases: invented sentences, each testing one weakness (category), often as a minimal pair.
+
+    Two sentences with the same `pair` differ in only the detail being tested (who has the power, a negation, a
+    condition), and usually in their label. `why` says what the expected label is based on.
+    """
+    df = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+    df["raw_text"] = df["text"]
+    df["text"] = df["text"].map(normalise)
+    df["label_ids"] = df["labels"].map(parse_labels)  # an unknown code raises here, naming it
+    df["y"] = df["label_ids"].map(to_multi_hot)
+    dup = df["case_id"][df["case_id"].duplicated()].tolist()
+    if dup:
+        raise ValueError(f"edge case ids used twice: {dup}")
+    return df
+
+
+def edge_case_dataset(df: pd.DataFrame):
+    from datasets import Dataset
+    return Dataset.from_dict({"text": df["text"].tolist(), "labels": df["y"].tolist(),
+                              "label_ids": df["label_ids"].tolist(), "case_id": df["case_id"].tolist()})
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -670,7 +867,7 @@ def train_run(name: str, owner: str, overrides: dict | None = None, keep_weights
         keep_weights = name in KEEP_WEIGHTS
     if not retrain and is_trained(name):
         saved = load_metrics(name)
-        if saved["settings"] != settings:
+        if BASELINE | saved["settings"] != settings:  # runs saved before a setting existed used its default
             raise ValueError(f"{name} was already trained with different settings {saved['changed']}. "
                              "Use a new run name, or retrain=True if the group agreed to replace it.")
         print(f"{name}: already trained by {saved['owner']} on {saved['finished'][:10]}, loading saved results.")
@@ -681,6 +878,13 @@ def train_run(name: str, owner: str, overrides: dict | None = None, keep_weights
     ds = _data()
     tok = tokenizer()
     train, val, probe = ds["train"], ds["validation"], _train_probe(ds)
+    if settings["extra_data"]:
+        # The probe stays a LexGLUE sample, so training curves are comparable with the other runs
+        from datasets import concatenate_datasets
+        base = train.select_columns(["text", "labels"])
+        extra = load_extra(verbose=False)["train"].select_columns(["text", "labels"]).cast(base.features)
+        train = concatenate_datasets([base, extra])
+        print(f"Training on {len(base):,} LexGLUE + {len(extra):,} extra sentences")
     max_epochs = settings["max_epochs"]
     if _QUICK_CHECK:
         train, val, probe = train.shuffle(seed=0).select(range(256)), val.select(range(128)), probe.select(range(64))
@@ -818,7 +1022,8 @@ def load_model(name: str, owner: str = "", overrides: dict | None = None):
             # 'final' with baseline settings and save its results under that name.
             raise ValueError(f"'{name}' has not been trained yet (no results and no weights). "
                              f"Train it first with tn.train_run('{name}', ...), then evaluate it.")
-        overrides = {k: v for k, v in saved["settings"].items() if k in TUNABLE and BASELINE[k] != v}
+        overrides = {k: v for k, v in (BASELINE | saved["settings"]).items()
+                     if k in TUNABLE + ("seed",) and BASELINE[k] != v}
         owner = owner or saved["owner"]
         print(f"No saved weights for {name} in {weights_root()}; training it again with the same settings and seed. "
               "The recorded results are kept; GPU arithmetic can make the rebuilt model differ very slightly.")
@@ -844,11 +1049,11 @@ def predict_probs(model, texts, max_length: int = 128, batch_size: int = 64) -> 
 
 def run_settings(name: str) -> dict:
     saved = load_metrics(name)
-    return saved["settings"] if saved else BASELINE
+    return BASELINE | saved["settings"] if saved else BASELINE
 
 
 def evaluate_run(name: str, split: str, owner: str = "", allow_test: bool = False) -> dict:
-    """Score a saved model on 'val', 'test', 'test_balanced' (LexGLUE) or 'new_clauses' (our own test set).
+    """Score a saved model on 'val' or one of the TEST_SPLITS (see their description at the top of this file).
 
     Test sets are reserved for the baseline and the final model: tuning on them would make the final
     numbers look better than the model really is. Pass allow_test=True only if the group agreed.
@@ -864,8 +1069,14 @@ def evaluate_run(name: str, split: str, owner: str = "", allow_test: bool = Fals
             raise ValueError("No labelled clauses yet: add CSVs to data/new_clauses/ (see docs/LABELLING_GUIDE.md).")
     elif split == "test_balanced":
         data = balanced_test(_data()["test"])
-    else:
+    elif split == "test_new_tos":
+        data = load_extra(verbose=False)["test_new_tos"]
+    elif split == "edge_cases":
+        data = edge_case_dataset(load_edge_cases())
+    elif split in ("val", "test"):
         data = _data()["validation" if split == "val" else split]
+    else:
+        raise ValueError(f"unknown split {split!r}; use 'val' or one of {TEST_SPLITS}")
     model = load_model(name, owner)
     probs = predict_probs(model, data["text"], settings["max_length"])
     saved_owner = (load_metrics(name) or {}).get("owner", owner)
@@ -876,7 +1087,10 @@ def evaluate_run(name: str, split: str, owner: str = "", allow_test: bool = Fals
         return result  # validation results were saved by train_run; writing here would overwrite its record
     frame = _prob_frame(probs)
     frame.insert(0, "text", data["text"])
-    frame.insert(1, "true", [";".join(CODES[i] for i in ids) for ids in data["label_ids"]])
+    frame.insert(1, "true", [";".join(CODES[i] for i in sorted(ids)) for ids in data["label_ids"]])
+    for col in ("case_id", "clause_id", "company"):
+        if col in data.column_names:
+            frame.insert(0, col, data[col])
     _write(f"predictions/{name}__{split}.csv", lambda p: frame.to_csv(p, index=False, float_format="%.5f"))
     _write(metrics_file(name, split), lambda p: p.write_text(json.dumps(result, indent=2)))
     return result
@@ -946,6 +1160,7 @@ def run_status() -> pd.DataFrame:
     planned = [("baseline", "Jasper/Lavanya", "-"), ("baseline_seed1", "Daksh", "seed=1")]
     for member, (param, values) in TUNING_PLAN.items():
         planned += [(run_name(param, v), member, f"{param}={v}") for v in values]
+    planned += [("extra_data", "Daksh", "extra_data=True"), ("extra_data_seed1", "Daksh", "extra_data=True, seed=1")]
     planned.append(("final", "Group", "best combination"))
     rows = []
     for name, member, change in planned:
@@ -1025,6 +1240,132 @@ def threshold_sweep(name: str, thresholds=np.round(np.arange(0.1, 0.91, 0.05), 2
     rows = [{"threshold": t, **{k: scores(probs, y, t)[k] for k in ("macro_f1", "micro_f1", "unfair_recall",
                                                                      "unfair_precision")}} for t in thresholds]
     return pd.DataFrame(rows).set_index("threshold")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Critical testing: where and why the model fails
+# ---------------------------------------------------------------------------------------------------------------------
+
+# Words that usually come with each unfair type. Used only to find "keyword traps" (fair sentences with these words)
+# and "paraphrases" (unfair sentences without the words of their own label), never to label anything.
+KEYWORDS = {
+    "LTD": r"liab|responsib|damage|warrant|indemn|at your own risk",
+    "TER": r"terminat|suspend|disabl|cancel|deactivat|close (your|any) account",
+    "CH": r"chang|modif|amend|updat|revis",
+    "CR": r"remov|delet|take down|takedown",
+    "USE": r"by (using|accessing|visiting|downloading|registering)|continu\w* (to )?(use|access)",
+    "LAW": r"govern|laws? of",
+    "J": r"court|jurisdiction|venue",
+    "A": r"arbitra",
+}
+
+
+def has_keyword(text: str, codes=CODES) -> bool:
+    return any(re.search(KEYWORDS[c], str(text).lower()) for c in codes)
+
+
+def load_predictions(name: str, split: str) -> pd.DataFrame:
+    """Saved predictions of a run on 'val' (from training) or a test set (from evaluate_run), with the predicted
+    codes and whether all 8 decisions are right."""
+    if split == "val":
+        val = _data()["validation"]
+        df = _prob_frame(load_val_probs(name))
+        df.insert(0, "text", val["text"])
+        df.insert(1, "true", [";".join(CODES[i] for i in sorted(ids)) for ids in val["label_ids"]])
+    else:
+        path = _find(f"predictions/{name}__{split}.csv")
+        if path is None:
+            raise FileNotFoundError(f"no {split} predictions for {name!r}; run tn.evaluate_run({name!r}, {split!r})")
+        df = pd.read_csv(path, keep_default_na=False)
+    probs = df[[f"p_{c}" for c in CODES]].to_numpy(float)
+    pred = probs >= run_settings(name)["threshold"]
+    df["true"] = df["true"].map(lambda s: ";".join(c for c in CODES if c in str(s).split(";")))  # LexGLUE order
+    df["predicted"] = [";".join(CODES[j] for j in np.flatnonzero(row)) for row in pred]
+    df["correct"] = df["true"] == df["predicted"]
+    df["top_probability"] = probs.max(1).round(3)
+    return df
+
+
+def slice_report(name: str, split: str, max_length: int | None = None) -> pd.DataFrame:
+    """Scores on slices of a test set that stand for known weaknesses, from the saved predictions.
+
+    exact_match       share of sentences where all 8 decisions are right
+    flagged           share flagged as unfair (any label); on fair slices this is the false-alarm rate
+    label_recall      share of the true labels that were predicted (unfair slices only)
+    """
+    df = load_predictions(name, split)
+    max_length = max_length or run_settings(name)["max_length"]
+    tok = tokenizer()
+    df["tokens"] = [len(tok(t)["input_ids"]) for t in df["text"]]
+    n_true = df["true"].map(lambda s: len(s.split(";")) if s else 0)
+    own_kw = [has_keyword(t, s.split(";")) if s else False for t, s in zip(df["text"], df["true"])]
+    slices = {
+        "all sentences": np.ones(len(df), bool),
+        "fair": n_true == 0,
+        "fair, with words of an unfair type (keyword trap)": (n_true == 0) & df["text"].map(has_keyword),
+        "fair, no such words": (n_true == 0) & ~df["text"].map(has_keyword),
+        "unfair, 1 label": n_true == 1,
+        "unfair, 2 or more labels (multi-label)": n_true >= 2,
+        "unfair, without the usual words of its label (paraphrase)": (n_true > 0) & ~np.array(own_kw),
+        f"longer than {max_length} tokens (end cut off)": df["tokens"] > max_length,
+        "short, under 10 words": df["text"].str.split().str.len() < 10,
+    }
+    rows = []
+    for title, mask in slices.items():
+        sub, k = df[np.asarray(mask)], n_true[np.asarray(mask)]
+        if sub.empty:
+            rows.append({"slice": title, "sentences": 0})
+            continue
+        hits = [len(set(t.split(";")) & set(p.split(";"))) for t, p in zip(sub["true"], sub["predicted"])]
+        rows.append({"slice": title, "sentences": len(sub), "exact_match": sub["correct"].mean(),
+                     "flagged": (sub["predicted"] != "").mean(),
+                     "label_recall": sum(h for h, n in zip(hits, k) if n) / k.sum() if k.sum() else np.nan})
+    return pd.DataFrame(rows).set_index("slice")
+
+
+def label_confusion(name: str, split: str) -> pd.DataFrame:
+    """Rows: true label (or fair). Columns: what the model predicted for those sentences (or nothing).
+
+    Multi-label, so a sentence adds one count for each of its predicted labels: off-diagonal counts show which
+    labels the model mixes up (for example jurisdiction and choice of law, which often share a sentence).
+    """
+    df = load_predictions(name, split)
+    rows, cols = CODES + [FAIR], CODES + ["nothing"]
+    table = pd.DataFrame(0, index=rows, columns=cols)
+    for true, pred in zip(df["true"], df["predicted"]):
+        for t in (true.split(";") if true else [FAIR]):
+            for p in (pred.split(";") if pred else ["nothing"]):
+                table.loc[t, p] += 1
+    return table
+
+
+def edge_case_report(name: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Edge-case results per category, and every edge case with its prediction (after evaluate_run on 'edge_cases').
+
+    A minimal pair counts as passed only when both of its sentences are right: getting one right by luck, or by
+    flagging both, does not show that the model understood the difference.
+    """
+    cases = load_edge_cases()
+    pred = load_predictions(name, "edge_cases").set_index("case_id")
+    cases = cases.join(pred[["predicted", "top_probability"]], on="case_id")
+    cases["expected"] = cases["label_ids"].map(lambda ids: ";".join(CODES[i] for i in ids))
+    cases["correct"] = cases["expected"] == cases["predicted"]
+    rows = []
+    for category, sub in cases.groupby("category", sort=False):
+        pairs = sub[sub["pair"] != ""].groupby("pair")["correct"].all()
+        rows.append({"category": category, "cases": len(sub), "correct": int(sub["correct"].sum()),
+                     "accuracy": sub["correct"].mean(),
+                     "false_alarms": int(((sub["expected"] == "") & (sub["predicted"] != "")).sum()),
+                     "missed": int(((sub["expected"] != "") & (sub["predicted"] == "")).sum()),
+                     "pairs_passed": f"{int(pairs.sum())}/{len(pairs)}" if len(pairs) else "-"})
+    total = cases["correct"]
+    all_pairs = cases[cases["pair"] != ""].groupby("pair")["correct"].all()
+    rows.append({"category": "all", "cases": len(cases), "correct": int(total.sum()), "accuracy": total.mean(),
+                 "false_alarms": int(((cases["expected"] == "") & (cases["predicted"] != "")).sum()),
+                 "missed": int(((cases["expected"] != "") & (cases["predicted"] == "")).sum()),
+                 "pairs_passed": f"{int(all_pairs.sum())}/{len(all_pairs)}"})
+    detail = cases[["case_id", "category", "pair", "raw_text", "expected", "predicted", "top_probability", "correct"]]
+    return pd.DataFrame(rows).set_index("category"), detail.rename(columns={"raw_text": "text"})
 
 
 # ---------------------------------------------------------------------------------------------------------------------
