@@ -103,7 +103,10 @@ differences from the baseline count as ties. Numbers come from `results/metrics/
 | `batch_size_8` | Jasper | batch 8 | 0.749 | 0.755 | 0.814 | 5 of 7 | better (small) |
 | `batch_size_32` | Jasper | batch 32 | 0.748 | 0.753 | 0.808 | 5 of 7 | better (small) |
 | `batch_size_64` | Jasper | batch 64 | 0.000 | 0.000 | 0.000 | 1 of 3 | worse (underfit) |
-| Max length 64 / 256 / 512 | Lavanya | | | | | | |
+| `max_length_64` | Lavanya | max length 64 | 0.723 | 0.722 | 0.780 | 5 of 7 | tie |
+| `max_length_256` | Lavanya | max length 256 | 0.761 | 0.766 | 0.828 | 5 of 7 | better |
+| `max_length_256_seed1` | Lavanya | max length 256, seed 1 | 0.737 | 0.745 | 0.806 | 6 of 8 | tie (mean of 2 seeds +0.010) |
+| `max_length_512` | Lavanya | max length 512 | 0.741 | 0.736 | 0.801 | 4 of 6 | tie |
 | Class weighting 0.25 / 0.5 / 1.0 | Zainab | | | | | | |
 | `final` | Group | best combination | | | | | |
 
@@ -111,6 +114,11 @@ Learning-rate finding: 1e-5 and 3e-5 are probably better than 2e-5 (a tie with e
 Recommendation for the final model: 3e-5, trained with two seeds. The extra training data is also better (both seeds
 beat both baseline seeds), so the final model should use `extra_data=True`
 ([details](https://github.com/laoneya31/IAT-360-NLP-Group20/blob/main/report/Daksh_DataExploration_and_LearningRate.md)).
+
+Max-length finding: no value beats 128 by more than the noise. 256 looked better in one run (+0.027), but the same
+settings with seed 1 scored 0.737, so the two-seed mean (0.749) ties the baseline's (0.739). 64 and 512 are ties.
+Recommendation for the final model: keep `max_length=128`
+([details](notebooks/Lavanya_Labels_MaxLength_FinalEvaluation.ipynb)).
 
 Critical testing of the baseline: it scores 0.762 macro-F1 on unseen ToS, but only 34 of 55 edge cases are right. It
 relies on keywords: it misses unfair clauses worded without them (0 of 8), ignores negation (0 of 3 pairs), and often
