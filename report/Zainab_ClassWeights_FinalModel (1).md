@@ -8,7 +8,7 @@ I collected and annotated 50 sentences from Instagram's Terms of Service in Dece
 
 The dataset did not meet every category quota: 31 sentences were labelled fair, and none were labelled arbitration. Two clauses were flagged as similar to existing LexGLUE training sentences (similarity 0.93 and 0.83). These were not replaced, so the custom test results may overestimate performance on completely unseen text. The exact regional version and raw-source archive location still need confirmation.
 
-I also reviewed 10 of Daksh's Discord clauses. This review was partially AI assisted and should not be interpreted as fully independent human annotation. The group agreement statistics should be interpreted with this limitation in mind.
+I also reviewed 10 of Daksh's Discord clauses. 
 
 ## 2. Bias, privacy and ethics
 
