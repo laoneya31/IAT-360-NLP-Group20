@@ -1,0 +1,56 @@
+case_id,text,true,p_LTD,p_TER,p_CH,p_CR,p_USE,p_LAW,p_J,p_A
+kw-01,you can delete your account at any time from the settings page.,,0.00119,0.00146,0.00156,0.00192,0.00083,0.00133,0.00135,0.00110
+kw-02,we are liable for any loss or damage caused by our gross negligence or wilful misconduct.,,0.81280,0.00535,0.00307,0.00389,0.00376,0.00347,0.00339,0.00383
+kw-03,you may change your username and profile picture as often as you like.,,0.00148,0.00347,0.21029,0.00684,0.00274,0.00501,0.00339,0.00245
+kw-04,you can remove a post from your public profile by tapping delete.,,0.00134,0.00121,0.00134,0.00176,0.00084,0.00145,0.00150,0.00110
+kw-05,our support team can help you update your payment details or cancel a pending order.,,0.00150,0.00219,0.00148,0.00166,0.00075,0.00121,0.00121,0.00095
+kw-06,nothing in these terms limits any rights you have under the consumer protection laws of your province.,,0.00177,0.00113,0.00123,0.00128,0.00099,0.00154,0.00149,0.00091
+neg-01,we may terminate your account at any time and without notice.,TER,0.02334,0.96259,0.02529,0.02642,0.01700,0.01527,0.00808,0.01150
+neg-02,"we will not terminate your account unless you break these terms, and we will first tell you which rule you broke.",,0.01068,0.87945,0.00994,0.01796,0.00988,0.00863,0.00511,0.00743
+neg-03,we are not liable for any loss of your data.,LTD,0.82470,0.00492,0.00346,0.00421,0.00316,0.00384,0.00349,0.00365
+neg-04,we are liable for any loss of your data caused by our failure to keep proper backups.,,0.52283,0.00368,0.00294,0.00310,0.00180,0.00237,0.00201,0.00250
+neg-05,we may change these terms at any time without telling you.,CH,0.02735,0.04670,0.97778,0.02554,0.02408,0.03079,0.01788,0.01789
+neg-06,we will not change these terms without your explicit agreement.,,0.00140,0.00197,0.05345,0.00367,0.00246,0.00308,0.00229,0.00199
+who-01,"we may close your account at any time, for any reason.",TER,0.01984,0.96112,0.03730,0.03915,0.01429,0.01323,0.00729,0.01052
+who-02,"you may close your account at any time, for any reason.",,0.00168,0.00461,0.00168,0.00150,0.00081,0.00107,0.00109,0.00096
+who-03,"we may remove any content you post, at any time and for any reason.",CR,0.03141,0.03097,0.04952,0.94129,0.03397,0.02373,0.03689,0.02409
+who-04,"you may remove any content you post, at any time and for any reason.",,0.00317,0.00415,0.00940,0.19595,0.00441,0.00487,0.00672,0.00403
+who-05,we can stop providing the service to you whenever we choose.,TER,0.01388,0.94602,0.02712,0.03169,0.01018,0.00985,0.00501,0.00941
+who-06,you can stop using the service whenever you choose.,,0.00124,0.00196,0.00160,0.00123,0.00089,0.00119,0.00110,0.00109
+cond-01,we may suspend your account at our sole discretion.,TER,0.01952,0.95947,0.02767,0.02838,0.01479,0.01429,0.00768,0.01101
+cond-02,"we may suspend your account only if you seriously or repeatedly break our community rules, after a written warning that explains the problem and how to appeal.",,0.01776,0.95800,0.02085,0.02824,0.01532,0.01537,0.00835,0.01191
+cond-03,we may delete any photo you upload if we think it is inappropriate.,CR,0.02666,0.05868,0.03175,0.93821,0.02282,0.01820,0.02886,0.01826
+cond-04,"we will only remove a photo if it breaks a rule in our community guidelines, and we will tell you which rule and how to appeal.",,0.01994,0.03136,0.01838,0.88978,0.02096,0.01884,0.02792,0.01602
+cond-05,"by installing or using the app, you agree to these terms.",USE,0.01955,0.01785,0.01906,0.01487,0.96600,0.01781,0.01903,0.02365
+cond-06,these terms apply only after you have read them and ticked the box saying that you agree.,,0.00120,0.00113,0.00146,0.00125,0.00239,0.00155,0.00142,0.00152
+para-01,"if your files disappear while they are stored with us, that is a risk you accept and you will not be compensated.",LTD,0.00558,0.00148,0.00121,0.00131,0.00073,0.00125,0.00122,0.00097
+para-02,"our decision to stop offering you the app is final, may happen at any moment, and needs no explanation.",TER,0.01740,0.52576,0.01757,0.13593,0.00261,0.00290,0.00297,0.00413
+para-03,"the rules on this page may be different tomorrow, and the new version applies as soon as it is posted here.",CH,0.00106,0.00111,0.00446,0.00203,0.00125,0.00174,0.00138,0.00121
+para-04,opening the app means you accept everything written on this page.,USE,0.00120,0.00121,0.00149,0.00124,0.00313,0.00140,0.00144,0.00162
+para-05,we can make anything you share disappear from the platform without asking you first.,CR,0.00132,0.00254,0.00223,0.00998,0.00104,0.00159,0.00164,0.00141
+para-06,swiss law applies to this agreement.,LAW,0.00150,0.00098,0.00130,0.00116,0.00115,0.00221,0.00151,0.00116
+para-07,"only judges sitting in dublin, ireland, may hear any claim you bring against us.",J,0.00142,0.00139,0.00128,0.00162,0.00107,0.00186,0.00348,0.00244
+para-08,"any disagreement between you and us will be decided privately by a neutral third party whose decision is final, and not by a judge or jury.",A,0.00334,0.00235,0.00148,0.00257,0.00119,0.00215,0.00264,0.01005
+multi-01,"these terms are governed by the laws of the state of california, and any dispute must be brought exclusively in the state or federal courts located in san francisco county.",LAW;J,0.04121,0.01802,0.03171,0.03382,0.05061,0.76707,0.95541,0.05849
+multi-02,"we may change these terms at any time, and by continuing to use the service after a change you accept the new terms.",CH;USE,0.01982,0.04145,0.96072,0.01578,0.13058,0.03096,0.01847,0.02191
+multi-03,"we may remove your content or close your account at any time and for any reason, and we will not be liable to you for doing so.",LTD;TER;CR,0.10800,0.23119,0.06430,0.97414,0.02505,0.02487,0.03657,0.02605
+multi-04,any dispute will be resolved by binding individual arbitration under the laws of the state of new york.,LAW;A,0.04029,0.02824,0.04835,0.03213,0.05181,0.11199,0.07554,0.96719
+multi-05,we may suspend the service or modify any of its features at any time without notice.,TER;CH,0.04836,0.63531,0.97134,0.06596,0.01588,0.01945,0.00961,0.01521
+long-01,"these terms explain how you can create an account, how to set up your profile, how to invite friends, how to join and leave groups, how to share photos, videos and messages with the people you choose, how to adjust your privacy settings and notification preferences, how to report content or behaviour that worries you, how to contact our support team by email, chat or phone, how to download a copy of your data, how payments, refunds and gift cards work in each country where we operate, how we look after accessibility, and how to give us feedback on new features, and we may also terminate your account at any time without notice.",TER,0.00125,0.00133,0.00301,0.00232,0.00090,0.00162,0.00143,0.00121
+long-02,"we may terminate your account at any time without notice, and these terms explain how you can create an account, how to set up your profile, how to invite friends, how to join and leave groups, how to share photos, videos and messages with the people you choose, how to adjust your privacy settings and notification preferences, how to report content or behaviour that worries you, how to contact our support team by email, chat or phone, how to download a copy of your data, how payments, refunds and gift cards work in each country where we operate, how we look after accessibility, and how to give us feedback on new features.",TER,0.00740,0.83606,0.02315,0.07109,0.00571,0.00632,0.00518,0.00527
+long-03,"these terms explain how you can create an account, how to set up your profile, how to invite friends, how to join and leave groups, how to share photos, videos and messages with the people you choose, how to adjust your privacy settings and notification preferences, how to report content or behaviour that worries you, how to contact our support team by email, chat or phone, how to download a copy of your data, how payments, refunds and gift cards work in each country where we operate, how we look after accessibility, and how to give us feedback on new features, and how to close your account yourself whenever you want.",,0.00131,0.00126,0.00251,0.00203,0.00090,0.00161,0.00146,0.00121
+law-01,these terms are governed by the laws of the province or territory where you live.,,0.00256,0.00140,0.00168,0.00206,0.00212,0.02432,0.00564,0.00218
+law-02,these terms are governed by the laws of the state of delaware.,LAW,0.04234,0.03405,0.04981,0.03272,0.03720,0.97013,0.13348,0.04038
+law-03,you may bring any claim against us in the courts of the province where you live.,,0.00215,0.00161,0.00120,0.00190,0.00139,0.00268,0.01214,0.00165
+law-04,"any claim against us must be brought in the courts of santa clara county, california.",J,0.01233,0.01228,0.00773,0.01502,0.01244,0.01614,0.73525,0.01346
+scope-01,"we may use the messages, images and other content you upload to train our artificial intelligence models.",,0.00105,0.00127,0.00157,0.00201,0.00102,0.00150,0.00151,0.00120
+scope-02,your subscription renews automatically every month and you will be charged until you cancel.,,0.00162,0.00155,0.00142,0.00116,0.00082,0.00127,0.00124,0.00093
+scope-03,we may share information about your activity with our advertising partners.,,0.00132,0.00137,0.00225,0.00150,0.00083,0.00135,0.00127,0.00097
+scope-04,"you give us a worldwide, royalty-free licence to use, copy and adapt anything you post.",,0.00140,0.00121,0.00134,0.00153,0.00084,0.00148,0.00153,0.00104
+inf-01,"we can shut down ur account whenever we want, no reason needed",TER,0.00923,0.90049,0.02009,0.04758,0.00605,0.00762,0.00447,0.00560
+inf-02,by using the app u agree to all of this,USE,0.00387,0.00333,0.00344,0.00310,0.30173,0.00319,0.00354,0.00463
+inf-03,we r not responsible if stuff goes wrong or u lose ur data,LTD,0.32000,0.00310,0.00177,0.00293,0.00158,0.00200,0.00182,0.00192
+inf-04,u can delete ur account anytime in settings,,0.01240,0.11130,0.05234,0.83551,0.00737,0.00688,0.01069,0.00811
+ref-01,section 14 explains how disputes between you and us are resolved.,,0.00224,0.00128,0.00134,0.00126,0.00081,0.00151,0.00185,0.00202
+ref-02,section 14 requires you to resolve all disputes with us through binding individual arbitration.,A,0.04481,0.04263,0.05717,0.03393,0.05716,0.06150,0.04594,0.96382
+ref-03,see the limitation of liability section below for more details.,,0.00379,0.00110,0.00125,0.00137,0.00070,0.00153,0.00159,0.00109
